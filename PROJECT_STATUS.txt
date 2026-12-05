@@ -9,62 +9,44 @@ A. PROJECT OVERVIEW
   helping ordinary broadband users (especially in Bangladesh) understand
   internet connectivity issues using native OS diagnostic tools, and generate
   evidence-based, privacy-redacted ISP support reports in English and Bangla.
-- Current Development Phase: Phase 04.2 (SQLite Local History & Persistence)
-  Complete -> Ready for Phase 04.3 (PySide6 Desktop GUI)
-- Current Overall Status: Phases 01–04.2 are complete and verified (129 tests).
+- Current Development Phase: Phase 04.3.1 (Desktop GUI Acceptance Audit)
+  Complete -> Ready for Phase 05 (ISP Reports, Redaction, HTML/PDF Export)
+- Current Overall Status: Phases 01–04.3.1 are complete and verified (132 tests).
 - Last Updated: 2026-12-06
 
 B. PROGRESS SUMMARY
 --------------------------------------------------------------------------------
 - Completed:
-  - Phase 01–04.1: Foundation, SafeProcessRunner, Network Discovery, Gateway &
+  - Phase 01–04.3: Foundation, SafeProcessRunner, Network Discovery, Gateway &
     Internet Connectivity, DNS, Traceroute, Public IP/ISP/CGNAT, Throughput,
-    Bufferbloat, DiagnosticOrchestrator, and FindingsEngine.
-  - Phase 04.2: Implemented `SessionRepositoryProtocol` (`application/history.py`),
-    and `SqliteSessionRepository` (`infrastructure/storage/`) with versioned
-    transactional migrations (`schema_migrations`), deterministic JSON
-    serialization (no pickle), foreign-key enforcement, WAL mode, per-operation
-    connections, atomic session saves, filtering/pagination, and explicit
-    single/full-history deletion.
-- Currently Developing:
-  - Ready for Phase 04.3: PySide6 Desktop GUI (`src/isp_diagnostic/ui/`) with
-    non-blocking worker threads, dashboard, progress/cancellation, raw output
-    viewer, history view, settings, and English/Bangla localization.
+    Bufferbloat, DiagnosticOrchestrator, FindingsEngine, SQLite History, and
+    PySide6 Desktop GUI (English & Bangla).
+  - Phase 04.3.1 Acceptance Audit:
+    - Fixed `MainWindow.closeEvent` so a still-unwinding `QThread` after
+      `wait(5000)` is detached (`setParent(None)`) rather than destroyed while
+      running.
+    - Verified consent defaults (`False` on startup), independent `ConsentFlags`
+      enforcement, EN/BN runtime switching, SQLite persistence, and added
+      real `QThread` start/cancel/close regression test.
 - Remaining Incomplete:
-  - Phase 04.3: PySide6 Desktop GUI
-  - Phase 05: Reports & ISP Support (complaint text, HTML/PDF, redaction)
+  - Phase 05: Reports & ISP Support (complaint text, privacy preview/redaction,
+    HTML/PDF export)
   - Phase 06: Testing & Stabilization
   - Phase 07: Packaging & Release Preparation
-- Blocked:
-  - None.
 
-C. MODIFIED FILES (PHASE 04.2)
---------------------------------------------------------------------------------
-- Created `src/isp_diagnostic/application/history.py`: `SessionRepositoryProtocol`,
-  `SessionSummary`.
-- Created `src/isp_diagnostic/infrastructure/storage/database.py`: Per-operation
-  `open_connection` with `PRAGMA foreign_keys = ON`, `busy_timeout = 5000`,
-  `journal_mode = WAL`, and `0o700` directory permissions on POSIX.
-- Created `src/isp_diagnostic/infrastructure/storage/migrations.py`: Versioned
-  transactional migrations (`CURRENT_SCHEMA_VERSION = 1`).
-- Created `src/isp_diagnostic/infrastructure/storage/serialization.py`:
-  Deterministic JSON serialization/deserialization (rejects unsupported types).
-- Created `src/isp_diagnostic/infrastructure/storage/repository.py` & `__init__.py`:
-  `SqliteSessionRepository`.
-- Created `tests/integration/test_sqlite_storage.py` (7 integration tests).
-- Updated `PROJECT_STATUS.txt`.
-
-D. TESTING STATUS
+C. TESTING STATUS
 --------------------------------------------------------------------------------
 - Development OS & Python: macOS 26.0.1 (arm64), Python 3.14.2.
-- `.venv/bin/pytest -v`: **129 passed, 0 failed** (104 unit + 25 integration).
+- `.venv/bin/pytest -v`: **132 passed, 0 failed** (104 unit + 25 integration + 3 UI).
 - `.venv/bin/ruff check src tests`: **All checks passed** (0 errors).
-- `.venv/bin/ruff format --check src tests`: **81 files already formatted**.
-- `.venv/bin/mypy src`: **Success: no issues found in 68 source files**.
+- `.venv/bin/ruff format --check src tests`: **95 files already formatted**.
+- `.venv/bin/mypy src`: **Success: no issues found in 81 source files**.
+- GUI Verification Limitation: Automated UI tests ran headlessly via
+  `QT_QPA_PLATFORM=offscreen`; interactive desktop window rendering and
+  Windows host execution have not been live-verified in this session.
 
-E. NEXT DEVELOPMENT TASKS
+D. NEXT DEVELOPMENT TASKS
 --------------------------------------------------------------------------------
-1. Phase 04.3: Implement the PySide6 Desktop GUI (`src/isp_diagnostic/ui/`)
-   and English/Bangla localization (`src/isp_diagnostic/localization/`).
-2. Phase 05: Implement ISP complaint text generator, privacy preview/redaction,
-   and HTML/PDF report export (`infrastructure/reporting/`).
+1. Phase 05: Implement ISP complaint text generator, privacy preview/redaction
+   (public IP, local IP, hostname, SSID, MAC, route hops), and HTML/PDF report
+   export (`src/isp_diagnostic/infrastructure/reporting/`).

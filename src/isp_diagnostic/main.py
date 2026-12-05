@@ -46,35 +46,13 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     try:
-        from PySide6.QtWidgets import QApplication, QLabel, QMainWindow, QVBoxLayout, QWidget
+        from isp_diagnostic.ui.app import run_desktop_app
     except ImportError as exc:
         logger.error("PySide6 is unavailable: %s", exc)
         print(f"Error: PySide6 GUI runtime is unavailable ({exc}).", file=sys.stderr)
         return 1
 
-    app = QApplication(sys.argv if argv is None else ["isp-diagnostic", *argv])
-    app.setApplicationName(__app_name__)
-    app.setApplicationVersion(__version__)
-
-    window = QMainWindow()
-    window.setWindowTitle(f"{__app_name__} v{__version__}")
-    window.resize(900, 600)
-
-    central = QWidget()
-    layout = QVBoxLayout(central)
-    available_caps = [k for k, v in env_info.capabilities.items() if v.available]
-    missing_caps = [k for k, v in env_info.capabilities.items() if not v.available]
-    status_text = (
-        f"{__app_name__} v{__version__}\n"
-        f"Platform: {env_info.platform.value} ({env_info.architecture})\n"
-        f"Available tools: {', '.join(available_caps) or 'none'}\n"
-        f"Missing tools: {', '.join(missing_caps) or 'none'}"
-    )
-    layout.addWidget(QLabel(status_text))
-    window.setCentralWidget(central)
-    window.show()
-
-    return int(app.exec())
+    return run_desktop_app(settings=settings, environment=env_info, argv=argv)
 
 
 if __name__ == "__main__":
