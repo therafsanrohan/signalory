@@ -5,48 +5,31 @@ PROJECT STATUS: ISP Diagnostic (Signalory)
 A. PROJECT OVERVIEW
 --------------------------------------------------------------------------------
 - Project Name: ISP Diagnostic (workspace directory: Signalory)
-- Project Purpose: A desktop-first, local-first diagnostic application
-  helping ordinary broadband users (especially in Bangladesh) understand
-  internet connectivity issues using native OS diagnostic tools, and generate
-  evidence-based, privacy-redacted ISP support reports in English and Bangla.
-- Current Development Phase: Phase 04.3.1 (Desktop GUI Acceptance Audit)
-  Complete -> Ready for Phase 05 (ISP Reports, Redaction, HTML/PDF Export)
-- Current Overall Status: Phases 01–04.3.1 are complete and verified (132 tests).
+- Current Development Phase: Phase 05.2C (Privacy-to-Export Integration &
+  Acceptance Audit) Complete -> Ready for Phase 07 (Packaging & Release)
+- Current Overall Status: Phases 01–05.2C are complete and verified (143 tests).
 - Last Updated: 2026-12-06
 
-B. PROGRESS SUMMARY
+B. COMPLETED IN PHASE 05.2C
 --------------------------------------------------------------------------------
-- Completed:
-  - Phase 01–04.3: Foundation, SafeProcessRunner, Network Discovery, Gateway &
-    Internet Connectivity, DNS, Traceroute, Public IP/ISP/CGNAT, Throughput,
-    Bufferbloat, DiagnosticOrchestrator, FindingsEngine, SQLite History, and
-    PySide6 Desktop GUI (English & Bangla).
-  - Phase 04.3.1 Acceptance Audit:
-    - Fixed `MainWindow.closeEvent` so a still-unwinding `QThread` after
-      `wait(5000)` is detached (`setParent(None)`) rather than destroyed while
-      running.
-    - Verified consent defaults (`False` on startup), independent `ConsentFlags`
-      enforcement, EN/BN runtime switching, SQLite persistence, and added
-      real `QThread` start/cancel/close regression test.
-- Remaining Incomplete:
-  - Phase 05: Reports & ISP Support (complaint text, privacy preview/redaction,
-    HTML/PDF export)
-  - Phase 06: Testing & Stabilization
-  - Phase 07: Packaging & Release Preparation
+- Enforced `redacted_hash` validation in `export_report()` so stale or tampered
+  `RedactedReportData` is rejected with `PermissionError`.
+- Wired `Review & Approve Privacy` -> `Export HTML` / `Export PDF` in
+  `ResultsView` (`ui/views/results.py`), with automatic approval invalidation
+  when session or complaint text changes.
+- Added stale-approval and Bangla Unicode PDF generation tests in
+  `tests/integration/test_reporting.py`.
 
 C. TESTING STATUS
 --------------------------------------------------------------------------------
-- Development OS & Python: macOS 26.0.1 (arm64), Python 3.14.2.
-- `.venv/bin/pytest -v`: **132 passed, 0 failed** (104 unit + 25 integration + 3 UI).
-- `.venv/bin/ruff check src tests`: **All checks passed** (0 errors).
-- `.venv/bin/ruff format --check src tests`: **95 files already formatted**.
-- `.venv/bin/mypy src`: **Success: no issues found in 81 source files**.
-- GUI Verification Limitation: Automated UI tests ran headlessly via
-  `QT_QPA_PLATFORM=offscreen`; interactive desktop window rendering and
-  Windows host execution have not been live-verified in this session.
+- `.venv/bin/pytest -v`: **143 passed, 0 failed**
+- `.venv/bin/ruff check src tests`: **All checks passed**
+- `.venv/bin/ruff format --check src tests`: **111 files already formatted**
+- `.venv/bin/mypy src`: **Success: no issues found in 94 source files**
+- Bangla PDF visual inspection was not performed in this headless session
+  (verified `%PDF-` binary output via `QPdfWriter` + `QTextDocument`).
 
 D. NEXT DEVELOPMENT TASKS
 --------------------------------------------------------------------------------
-1. Phase 05: Implement ISP complaint text generator, privacy preview/redaction
-   (public IP, local IP, hostname, SSID, MAC, route hops), and HTML/PDF report
-   export (`src/isp_diagnostic/infrastructure/reporting/`).
+1. Phase 07: Configure PyInstaller packaging, platform build scripts, and
+   release documentation.

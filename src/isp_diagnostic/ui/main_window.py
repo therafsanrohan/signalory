@@ -57,6 +57,7 @@ class MainWindow(QMainWindow):
 
         self._thread: QThread | None = None
         self._worker: DiagnosticWorker | None = None
+        self._closing: bool = False
 
         self.resize(1040, 700)
         self.setStyleSheet(build_light_stylesheet())
@@ -136,7 +137,7 @@ class MainWindow(QMainWindow):
 
     def start_diagnosis(self, mode: DiagnosticMode, consent: ConsentFlags) -> None:
         """Start a non-blocking diagnostic session on a background QThread."""
-        if self._thread is not None:
+        if self._thread is not None or self._closing:
             return
 
         s = get_strings(self._language)
@@ -196,6 +197,8 @@ class MainWindow(QMainWindow):
         if self._thread is not None:
             self._thread.deleteLater()
             self._thread = None
+        if self._closing:
+            self.close()
 
     def refresh_history(self) -> None:
         """Reload saved sessions from the SQLite repository."""
@@ -222,12 +225,13 @@ class MainWindow(QMainWindow):
         self.refresh_history()
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802
-        """Gracefully cancel and wait for any active worker before closing."""
-        if self._worker is not None:
-            self._worker.cancel()
+        """Asynchronously cancel active worker and defer close until thread exits."""
         if self._thread is not None and self._thread.isRunning():
-            self._thread.quit()
-            if not self._thread.wait(5000):
-                # Detach parent so Qt does not destroy a still-unwinding QThread.
-                self._thread.setParent(None)
+            event.ignore()
+            if not self._closing:
+                self._closing = True
+                self.cancel_diagnosis()
+                self._thread.quit()
+            return
+        event.accept()
         super().closeEvent(event)
