@@ -104,10 +104,23 @@ class DashboardView(QWidget):
         self.start_btn.setEnabled(not running)
 
     def set_environment(self, env: EnvironmentInfo, unavailable_text: str) -> None:
+        from isp_diagnostic.domain.models.environment import NetworkInterfaceInfo
+
+        def _sort_key(iface: NetworkInterfaceInfo) -> tuple[int, int, int]:
+            has_ip = 1 if (iface.ipv4_addresses or iface.ipv6_addresses) else 0
+            non_virt = 1 if iface.connection_type not in {"loopback", "virtual"} else 0
+            return (1 if iface.is_default else 0, non_virt, has_ip)
+
+        ordered = sorted(
+            (i for i in env.active_interfaces if i.is_up),
+            key=_sort_key,
+            reverse=True,
+        )
+        with_ips = [i for i in ordered if i.ipv4_addresses or i.ipv6_addresses]
+        display_ifaces = with_ips if with_ips else ordered
         active = [
-            f"{i.name} ({', '.join(i.ipv4_addresses or i.ip_addresses) or 'no IP'})"
-            for i in env.active_interfaces
-            if i.is_up
+            f"{i.name} ({', '.join(i.ipv4_addresses or i.ipv6_addresses) or 'no IP'})"
+            for i in display_ifaces
         ]
         if not active:
             self.env_body.setText(f"{env.platform.value} ({env.architecture}) — {unavailable_text}")

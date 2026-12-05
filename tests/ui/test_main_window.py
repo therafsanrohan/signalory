@@ -229,3 +229,67 @@ def test_main_window_real_qthread_start_cancel_and_close(
     win.cancel_diagnosis()
     qapp.processEvents()
     win.close()
+
+
+def test_dashboard_prioritizes_connected_wifi_over_loopback_and_no_ip(
+    qapp: QApplication,
+    tmp_path: Path,
+) -> None:
+    del qapp
+    from isp_diagnostic.domain.models.environment import NetworkInterfaceInfo
+
+    env = EnvironmentInfo(
+        platform=PlatformType.MACOS,
+        os_version="macOS-26.0.1",
+        architecture="arm64",
+        app_version="0.1.0",
+        active_interfaces=(
+            NetworkInterfaceInfo(
+                interface_id="lo0",
+                name="lo0",
+                ipv4_addresses=("127.0.0.1",),
+                is_up=True,
+                connection_type="loopback",
+            ),
+            NetworkInterfaceInfo(
+                interface_id="anpi0",
+                name="anpi0",
+                is_up=True,
+                connection_type="virtual",
+            ),
+            NetworkInterfaceInfo(
+                interface_id="en3",
+                name="en3",
+                is_up=True,
+                connection_type="unknown",
+            ),
+            NetworkInterfaceInfo(
+                interface_id="en4",
+                name="en4",
+                is_up=True,
+                connection_type="unknown",
+            ),
+            NetworkInterfaceInfo(
+                interface_id="en0",
+                name="Wi-Fi (en0)",
+                ipv4_addresses=("192.168.0.180",),
+                is_up=True,
+                is_default=True,
+                connection_type="wifi",
+            ),
+        ),
+    )
+    settings = AppSettings(data_dir=tmp_path)
+    repo = SqliteSessionRepository(db_path=tmp_path / "history.sqlite3")
+    repo.initialize()
+    win = MainWindow(
+        settings=settings,
+        orchestrator=_FakeOrchestrator(),
+        repository=repo,
+        environment=env,
+        qt_settings=QSettings(str(tmp_path / "ui3.ini"), QSettings.Format.IniFormat),
+    )
+    text = win.dashboard_view.env_body.text()
+    assert "Wi-Fi (en0) (192.168.0.180)" in text
+    assert "anpi0" not in text
+    win.close()

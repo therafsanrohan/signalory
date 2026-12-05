@@ -173,6 +173,13 @@ class MainWindow(QMainWindow):
         self.progress_view.record_event(event)
 
     def _on_session_finished(self, session: DiagnosticSessionResult) -> None:
+        logger = logging.getLogger("isp_diagnostic")
+        logger.info(
+            "MainWindow received session %s (results=%d, findings=%d)",
+            session.session_id,
+            len(session.results),
+            len(session.findings),
+        )
         s = get_strings(self._language)
         self.progress_view.mark_finished(
             s["status_cancelled"] if session.cancelled else s["status_done"]
@@ -180,9 +187,10 @@ class MainWindow(QMainWindow):
         self.results_view.render_session(session)
         try:
             self._repository.save_session(session)
+            logger.info("Saved session %s to SQLite", session.session_id)
             self.refresh_history()
         except Exception as exc:
-            logging.getLogger("isp_diagnostic").warning("Failed to persist session: %s", exc)
+            logger.exception("Failed to persist session %s: %s", session.session_id, exc)
         self.sidebar.setCurrentRow(2)
 
     def _on_session_failed(self, error_msg: str) -> None:

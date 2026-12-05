@@ -5,21 +5,29 @@ PROJECT STATUS: ISP Diagnostic (Signalory)
 A. PROJECT OVERVIEW
 --------------------------------------------------------------------------------
 - Project Name: ISP Diagnostic (workspace directory: Signalory)
-- Current Development Phase: Phase 07.1 (Frozen Application Acceptance Testing)
-- Current Overall Status: macOS arm64 bundle (`dist/Signalory.app`, 108M)
-  built, checksummed, and verified via CLI (`--check-capabilities`).
+- Current Development Phase: Critical Runtime Bug Investigation & Fix Complete
+- Current Overall Status: 144 automated tests passing, Ruff/mypy clean.
 - Last Updated: 2026-12-06
 
-B. PHASE 07.1 ACCEPTANCE RESULTS
+B. ROOT CAUSES & FIXES
 --------------------------------------------------------------------------------
-- Artifact Path: `dist/Signalory.app` (108M total; `Contents/MacOS/Signalory` 6.0M)
-- SHA-256 (`Signalory.app/Contents/MacOS/Signalory`):
-  `c79e37f2045e23609183da2d3a5caf0b9da15a435af4cfacef43e564c5b8ecc8`
-- Passed Checks:
-  - `shasum -a 256 -c SHA256SUMS.txt`: OK
-  - `dist/build-manifest.json`: Verified (`0.1.0`, `darwin`, `arm64`, Python `3.14.2`)
-  - `./dist/Signalory.app/Contents/MacOS/Signalory --check-capabilities`: Exited 0
-- Not Verified (requires interactive desktop / Windows host):
-  - Interactive macOS GUI launch, Bangla PDF visual inspection in Preview,
-    live external throughput/ipify/ipinfo.io calls, and Windows `.exe` build.
-- Windows Status: NOT VERIFIED (CI workflow configured, no Windows runner executed).
+1. Dashboard Network Environment Display (`ui/views/dashboard.py`):
+   - Root Cause: `DashboardView.set_environment()` sliced `active[:4]` in raw
+     `ifconfig` order (`lo0`, `anpi0`, `anpi1`, `en3`), hiding `en0` (Wi-Fi)
+     which appeared later in the list.
+   - Fix: Sorted interfaces to prioritize `is_default`, non-loopback/non-virtual,
+     and interfaces with IP addresses.
+2. Lifecycle Logging (`ui/workers/diagnostic_worker.py`, `ui/main_window.py`):
+   - Added structured logging at worker start, completion, exception, and
+     SQLite persistence boundaries so any runtime failure in a frozen bundle
+     is recorded in `isp_diagnostic.log`.
+
+C. TESTING STATUS
+--------------------------------------------------------------------------------
+- `.venv/bin/pytest -v`: **144 passed, 0 failed** (including regression test
+  `test_dashboard_prioritizes_connected_wifi_over_loopback_and_no_ip`).
+- `.venv/bin/ruff check src tests`: **All checks passed**
+- `.venv/bin/ruff format --check src tests`: **111 files already formatted**
+- `.venv/bin/mypy src`: **Success: no issues found in 94 source files**
+- Next Step: Rebuild `dist/Signalory.app` (`python packaging/scripts/build.py`)
+  and re-test in an interactive macOS desktop session.

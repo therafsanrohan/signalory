@@ -1,5 +1,7 @@
 """Non-blocking Qt worker for running DiagnosticOrchestrator off the UI thread."""
 
+import logging
+
 from PySide6.QtCore import QObject, Signal, Slot
 
 from isp_diagnostic.application.cancellation import ThreadSafeCancellationToken
@@ -42,6 +44,8 @@ class DiagnosticWorker(QObject):
     @Slot()
     def run(self) -> None:
         """Run the diagnostic session and emit completion or error signals."""
+        logger = logging.getLogger("isp_diagnostic")
+        logger.info("DiagnosticWorker starting session (mode=%s)", self._mode.value)
         try:
             result: DiagnosticSessionResult = self._orchestrator.run_session(
                 mode=self._mode,
@@ -50,8 +54,16 @@ class DiagnosticWorker(QObject):
                 cancel_token=self._cancel_token,
                 on_progress=self._on_progress,
             )
+            logger.info(
+                "DiagnosticWorker finished session %s (status=%s, results=%d, findings=%d)",
+                result.session_id,
+                result.overall_status.value,
+                len(result.results),
+                len(result.findings),
+            )
             self.session_finished.emit(result)
         except Exception as exc:
+            logger.exception("DiagnosticWorker failed with unhandled exception")
             self.session_failed.emit(str(exc))
 
     def _on_progress(self, event: ProgressEvent) -> None:
