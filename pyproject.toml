@@ -1,0 +1,71 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "isp-diagnostic"
+version = "0.1.0"
+description = "Desktop network diagnostic application for evidence-based broadband troubleshooting and ISP support reporting."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "PySide6>=6.7.0",
+    "psutil>=6.0.0",
+    "dnspython>=2.6.0",
+    "httpx>=0.27.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.6.0",
+    "mypy>=1.11.0",
+]
+
+[project.scripts]
+isp-diagnostic = "isp_diagnostic.main:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/isp_diagnostic"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra -q"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "UP",  # pyupgrade
+    "S",   # flake8-bandit (security checks, e.g. shell=True)
+    "N",   # pep8-naming
+    "RUF", # ruff-specific
+]
+ignore = [
+    "S101", # allow assert in tests (handled via per-file-ignores too)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101", "S105", "S106"]
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "src"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+packages = ["isp_diagnostic"]
+
+[[tool.mypy.overrides]]
+module = ["PySide6.*", "psutil.*", "dns.*"]
+ignore_missing_imports = true

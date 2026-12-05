@@ -1,0 +1,10 @@
+
+Tracing route to example.com [93.184.216.34]
+over a maximum of 20 hops:
+
+  1    <1 ms    <1 ms     1 ms  192.168.10.1
+  2     *        *        *     Request timed out.
+  3    12 ms    14 ms     *     10.20.0.1
+  4    22 ms    21 ms    23 ms  93.184.216.34
+
+Trace complete.

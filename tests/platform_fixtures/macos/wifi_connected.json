@@ -1,0 +1,7 @@
+{
+  "ifconfig": "lo0: flags=8049<UP,LOOPBACK,RUNNING,MULTICAST> mtu 16384\n\tinet 127.0.0.1 netmask 0xff000000\n\tinet6 ::1 prefixlen 128\nen0: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500\n\tether 02:00:00:00:00:01\n\tinet6 fe80::1001%en0 prefixlen 64 scopeid 0x6\n\tinet6 2001:db8:1::42 prefixlen 64 autoconf secured\n\tinet 192.168.10.42 netmask 0xffffff00 broadcast 192.168.10.255\n\tmedia: autoselect\n\tstatus: active\n",
+  "route_v4": "   route to: default\ndestination: default\n       mask: default\n    gateway: 192.168.10.1\n  interface: en0\n",
+  "route_v6": "   route to: default\ndestination: default\n       mask: default\n    gateway: fe80::1%en0\n  interface: en0\n",
+  "netstat_v4": "Routing tables\n\nInternet:\nDestination        Gateway            Flags               Netif Expire\ndefault            192.168.10.1       UGScg                 en0\n127                127.0.0.1          UCS                   lo0\n",
+  "networksetup": "Hardware Port: Wi-Fi\nDevice: en0\nEthernet Address: 02:00:00:00:00:01\n\nHardware Port: Thunderbolt Bridge\nDevice: bridge0\nEthernet Address: 02:00:00:00:00:02\n"
+}

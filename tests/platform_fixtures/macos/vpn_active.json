@@ -1,0 +1,7 @@
+{
+  "ifconfig": "lo0: flags=8049<UP,LOOPBACK,RUNNING,MULTICAST> mtu 16384\n\tinet 127.0.0.1 netmask 0xff000000\nen0: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500\n\tinet 192.168.50.20 netmask 0xffffff00 broadcast 192.168.50.255\n\tstatus: active\nutun3: flags=8051<UP,POINTOPOINT,RUNNING,MULTICAST> mtu 1420\n\tinet 10.8.0.2 netmask 0xffffffff\n\tinet6 2001:db8:8::2 prefixlen 64\n",
+  "route_v4": "   route to: default\ndestination: default\n       mask: default\n    gateway: 10.8.0.1\n  interface: utun3\n",
+  "route_v6": "",
+  "netstat_v4": "Destination        Gateway            Flags               Netif Expire\ndefault            10.8.0.1           UGScg               utun3\ndefault            192.168.50.1       UGScIg                en0\n",
+  "networksetup": "Hardware Port: Wi-Fi\nDevice: en0\nEthernet Address: 02:00:00:00:00:01\n"
+}

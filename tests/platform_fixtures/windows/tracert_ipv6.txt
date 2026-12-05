@@ -1,0 +1,8 @@
+
+Tracing route to 2001:db8::1 over a maximum of 20 hops
+
+  1     1 ms     1 ms     1 ms  fe80::1
+  2     *        *        *     Request timed out.
+  3    19 ms    18 ms    20 ms  2001:db8::1
+
+Trace complete.

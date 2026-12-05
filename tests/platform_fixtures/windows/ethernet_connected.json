@@ -1,0 +1,4 @@
+{
+  "ipconfig": "\nWindows IP Configuration\n\nEthernet adapter Ethernet:\n\n   Connection-specific DNS Suffix  . : corp.example\n   Description . . . . . . . . . . . : Intel(R) Ethernet Connection I219-V\n   IPv4 Address. . . . . . . . . . . : 172.16.40.12(Preferred)\n   Subnet Mask . . . . . . . . . . . : 255.255.252.0\n   Default Gateway . . . . . . . . . : 172.16.40.1\n\nWireless LAN adapter Wi-Fi:\n\n   Media State . . . . . . . . . . . : Media disconnected\n   Description . . . . . . . . . . . : Intel(R) Wi-Fi 6 AX201 160MHz\n",
+  "route_print": "IPv4 Route Table\nActive Routes:\nNetwork Destination        Netmask          Gateway       Interface  Metric\n          0.0.0.0          0.0.0.0      172.16.40.1     172.16.40.12     15\n"
+}
