@@ -235,7 +235,13 @@ def test_orchestrator_selected_tests_consent_and_progress() -> None:
         environment=_dummy_env(),
     )
     assert session.cancelled is False
-    assert [e.diagnostic_id for e in events] == [
+    assert [e.diagnostic_id for e in events if e.is_running] == [
+        "network_discovery",
+        "gateway_reachability",
+        "isp_and_cgnat",
+        "throughput",
+    ]
+    assert [e.diagnostic_id for e in events if not e.is_running] == [
         "network_discovery",
         "gateway_reachability",
         "isp_and_cgnat",

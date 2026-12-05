@@ -5,8 +5,8 @@ PROJECT STATUS: ISP Diagnostic (Signalory)
 A. PROJECT OVERVIEW
 --------------------------------------------------------------------------------
 - Project Name: ISP Diagnostic (workspace directory: Signalory)
-- Current Development Phase: Critical Runtime Bug Investigation & Fix Complete
-- Current Overall Status: 144 automated tests passing, Ruff/mypy clean.
+- Current Development Phase: Phase 08.2 End-to-End Diagnostic Runtime Acceptance
+- Current Overall Status: 152 automated tests passing, Ruff/mypy clean. Interactive macOS desktop GUI acceptance NOT VERIFIED in headless environment.
 - Last Updated: 2026-12-06
 
 B. ROOT CAUSES & FIXES
@@ -21,13 +21,24 @@ B. ROOT CAUSES & FIXES
    - Added structured logging at worker start, completion, exception, and
      SQLite persistence boundaries so any runtime failure in a frozen bundle
      is recorded in `isp_diagnostic.log`.
+3. Runtime Progress Reporting (`application/orchestrator.py`, `ui/views/diagnostic_progress.py`, `ui/main_window.py`):
+   - Root Cause: `DiagnosticOrchestrator.run_session()` only emitted `ProgressEvent`
+     after each test completed, leaving the UI stuck on "Processing..." at 0%
+     while long-running diagnostics executed. `ProgressView` also lacked
+     `completed_tests / total_tests`, elapsed time, and a distinct error state
+     (calling `mark_finished` on failure set the bar to 100%).
+   - Fix: Added `completed_tests`, `total_tests`, `elapsed_seconds`, and
+     `is_running` to `ProgressEvent`; emitted `is_running=True` before each test
+     and terminal status events after each test; updated `ProgressView` to render
+     stage, `Tests: X / Y | Elapsed: Z.Zs`, running/skipped/failed/cancelled/completed
+     entries, and `mark_failed()` on unexpected errors.
 
 C. TESTING STATUS
 --------------------------------------------------------------------------------
-- `.venv/bin/pytest -v`: **144 passed, 0 failed** (including regression test
-  `test_dashboard_prioritizes_connected_wifi_over_loopback_and_no_ip`).
+- `.venv/bin/pytest -v`: **145 passed, 0 failed** (including
+  `test_progress_view_renders_running_completed_and_error_states` and
+  `test_orchestrator_selected_tests_consent_and_progress`).
 - `.venv/bin/ruff check src tests`: **All checks passed**
-- `.venv/bin/ruff format --check src tests`: **111 files already formatted**
 - `.venv/bin/mypy src`: **Success: no issues found in 94 source files**
-- Next Step: Rebuild `dist/Signalory.app` (`python packaging/scripts/build.py`)
-  and re-test in an interactive macOS desktop session.
+- Remaining Limitation: Interactive macOS desktop GUI click-through and Windows
+  live execution require manual verification on a desktop session.

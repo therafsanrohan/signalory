@@ -1,5 +1,6 @@
 """Application-level DiagnosticOrchestrator (GUI-independent)."""
 
+import logging
 import time
 import uuid
 from collections.abc import Callable, Sequence
@@ -60,6 +61,10 @@ class ProgressEvent:
     stage: str
     timestamp: datetime
     warning: str | None = None
+    completed_tests: int = 0
+    total_tests: int = 0
+    elapsed_seconds: float = 0.0
+    is_running: bool = False
 
 
 @dataclass(frozen=True)
@@ -130,6 +135,13 @@ class DiagnosticOrchestrator:
 
         plan = [name for name in EXECUTION_ORDER if name in requested]
         total_steps = max(1, len(plan))
+        logger = logging.getLogger("isp_diagnostic")
+        logger.info(
+            "Orchestrator starting session %s (mode=%s, plan=%s)",
+            session_id,
+            mode.value,
+            ",".join(plan),
+        )
 
         results: dict[str, TestResult] = {}
         skipped: dict[str, str] = {}
@@ -138,17 +150,27 @@ class DiagnosticOrchestrator:
         cancelled = False
 
         def _emit(
-            diag_id: str, status: TestStatus, idx: int, stage: str, warn: str | None = None
+            diag_id: str,
+            status: TestStatus,
+            completed: int,
+            stage: str,
+            warn: str | None = None,
+            *,
+            is_running: bool = False,
         ) -> None:
             if on_progress is not None:
                 on_progress(
                     ProgressEvent(
                         diagnostic_id=diag_id,
                         status=status,
-                        progress_percent=round((idx / total_steps) * 100.0, 1),
+                        progress_percent=round((completed / total_steps) * 100.0, 1),
                         stage=stage,
                         timestamp=utc_now(),
                         warning=warn,
+                        completed_tests=completed,
+                        total_tests=total_steps,
+                        elapsed_seconds=round(time.monotonic() - t0, 1),
+                        is_running=is_running,
                     )
                 )
 
@@ -158,6 +180,14 @@ class DiagnosticOrchestrator:
                 skipped[diag_id] = "Cancelled before execution."
                 _emit(diag_id, TestStatus.CANCELLED, idx, f"Cancelled: {diag_id}")
                 continue
+
+            _emit(
+                diag_id,
+                TestStatus.INCONCLUSIVE,
+                idx - 1,
+                f"Running {diag_id}...",
+                is_running=True,
+            )
 
             if diag_id == "network_discovery":
                 try:
@@ -244,13 +274,27 @@ class DiagnosticOrchestrator:
             results[diag_id] = res
             if res.status == TestStatus.CANCELLED:
                 cancelled = True
+                stage_text = f"Cancelled {diag_id}"
             elif res.status == TestStatus.SKIPPED:
                 skipped[diag_id] = res.error_message or "Skipped."
+                stage_text = f"Skipped {diag_id}"
+            elif res.status == TestStatus.FAILED:
+                stage_text = f"Failed {diag_id}"
+            else:
+                stage_text = f"Completed {diag_id}"
 
-            _emit(diag_id, res.status, idx, f"Completed {diag_id}")
+            _emit(diag_id, res.status, idx, stage_text, res.error_message)
 
         findings = self._findings_engine.analyze(results=results, discovery=discovery)
         overall_status = _compute_overall_status(results, cancelled=cancelled)
+        logger.info(
+            "Orchestrator finished session %s (status=%s, results=%d, findings=%d, warnings=%d)",
+            session_id,
+            overall_status.value,
+            len(results),
+            len(findings),
+            len(warnings),
+        )
 
         return DiagnosticSessionResult(
             session_id=session_id,

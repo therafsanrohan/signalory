@@ -293,3 +293,96 @@ def test_dashboard_prioritizes_connected_wifi_over_loopback_and_no_ip(
     assert "Wi-Fi (en0) (192.168.0.180)" in text
     assert "anpi0" not in text
     win.close()
+
+
+def test_progress_view_renders_running_completed_and_error_states(
+    qapp: QApplication,
+    tmp_path: Path,
+) -> None:
+    del qapp
+    settings = AppSettings(data_dir=tmp_path)
+    repo = SqliteSessionRepository(db_path=tmp_path / "history.sqlite3")
+    repo.initialize()
+    win = MainWindow(
+        settings=settings,
+        orchestrator=_FakeOrchestrator(),
+        repository=repo,
+        environment=_dummy_env(),
+        qt_settings=QSettings(str(tmp_path / "ui4.ini"), QSettings.Format.IniFormat),
+    )
+
+    win.progress_view.reset_for_run("Processing...")
+    assert win.progress_view.progress_bar.value() == 0
+    assert win.progress_view.meta_label.text() == "Tests: 0 / 0 | Elapsed: 0.0s"
+
+    win._on_progress(
+        ProgressEvent(
+            diagnostic_id="network_discovery",
+            status=TestStatus.INCONCLUSIVE,
+            progress_percent=0.0,
+            stage="Running network_discovery...",
+            timestamp=datetime.now(UTC),
+            completed_tests=0,
+            total_tests=4,
+            elapsed_seconds=0.2,
+            is_running=True,
+        )
+    )
+    assert win.progress_view.status_label.text() == "Running network_discovery..."
+    assert win.progress_view.meta_label.text() == "Tests: 0 / 4 | Elapsed: 0.2s"
+    assert "[RUNNING] network_discovery" in win.progress_view.events_list.item(0).text()
+
+    win._on_progress(
+        ProgressEvent(
+            diagnostic_id="network_discovery",
+            status=TestStatus.SUCCESS,
+            progress_percent=25.0,
+            stage="Network discovery complete",
+            timestamp=datetime.now(UTC),
+            completed_tests=1,
+            total_tests=4,
+            elapsed_seconds=1.5,
+            is_running=False,
+        )
+    )
+    assert win.progress_view.progress_bar.value() == 25
+    assert win.progress_view.meta_label.text() == "Tests: 1 / 4 | Elapsed: 1.5s"
+    assert "[SUCCESS] network_discovery" in win.progress_view.events_list.item(1).text()
+
+    win._on_session_failed("boom")
+    assert "boom" in win.progress_view.status_label.text()
+    assert win.progress_view.progress_bar.value() == 25
+    assert not win.progress_view.cancel_btn.isEnabled()
+    assert not win.progress_view._elapsed_timer.isActive()
+    win.close()
+
+
+def test_progress_view_elapsed_timer_starts_stops_and_resets(
+    qapp: QApplication,
+    tmp_path: Path,
+) -> None:
+    del qapp
+    settings = AppSettings(data_dir=tmp_path)
+    repo = SqliteSessionRepository(db_path=tmp_path / "history.sqlite3")
+    repo.initialize()
+    win = MainWindow(
+        settings=settings,
+        orchestrator=_FakeOrchestrator(),
+        repository=repo,
+        environment=_dummy_env(),
+        qt_settings=QSettings(str(tmp_path / "ui5.ini"), QSettings.Format.IniFormat),
+    )
+
+    win.progress_view.reset_for_run("Processing...")
+    assert win.progress_view._elapsed_timer.isActive()
+    assert win.progress_view.timer_label.text() == "Elapsed Time: 00:00:00"
+
+    win.progress_view.mark_finished("Done")
+    assert not win.progress_view._elapsed_timer.isActive()
+
+    win.progress_view.reset_for_run("Processing...")
+    assert win.progress_view._elapsed_timer.isActive()
+    assert win.progress_view.timer_label.text() == "Elapsed Time: 00:00:00"
+    win.progress_view.mark_failed("Error")
+    assert not win.progress_view._elapsed_timer.isActive()
+    win.close()

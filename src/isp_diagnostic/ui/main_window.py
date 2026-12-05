@@ -2,7 +2,7 @@
 
 import logging
 
-from PySide6.QtCore import QSettings, QThread
+from PySide6.QtCore import QSettings, QThread, QTimer
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
     QHBoxLayout,
@@ -19,6 +19,7 @@ from isp_diagnostic.application.orchestrator import (
     DiagnosticSessionResult,
     ProgressEvent,
 )
+from isp_diagnostic.application.runtime_monitor import GuiWatchdog, RuntimeMonitor
 from isp_diagnostic.domain.models.diagnostic import ConsentFlags
 from isp_diagnostic.domain.models.enums import DiagnosticMode
 from isp_diagnostic.domain.models.environment import EnvironmentInfo
@@ -31,6 +32,7 @@ from isp_diagnostic.ui.views import (
     ResultsView,
     SettingsView,
 )
+from isp_diagnostic.ui.views.runtime_monitor import RuntimeMonitorView
 from isp_diagnostic.ui.workers import DiagnosticWorker
 
 
@@ -58,6 +60,13 @@ class MainWindow(QMainWindow):
         self._thread: QThread | None = None
         self._worker: DiagnosticWorker | None = None
         self._closing: bool = False
+        self._runtime_monitor = RuntimeMonitor()
+        self._gui_watchdog = GuiWatchdog(self._runtime_monitor)
+        self._gui_watchdog.start()
+        self._heartbeat_timer = QTimer(self)
+        self._heartbeat_timer.setInterval(1000)
+        self._heartbeat_timer.timeout.connect(self._on_gui_heartbeat)
+        self._heartbeat_timer.start()
 
         self.resize(1040, 700)
         self.setStyleSheet(build_light_stylesheet())
@@ -74,7 +83,7 @@ class MainWindow(QMainWindow):
         self.sidebar = QListWidget()
         self.sidebar.setObjectName("Sidebar")
         self.sidebar.setFixedWidth(200)
-        for _ in range(5):
+        for _ in range(6):
             self.sidebar.addItem("")
 
         self.stack = QStackedWidget()
@@ -83,12 +92,14 @@ class MainWindow(QMainWindow):
         self.results_view = ResultsView()
         self.history_view = HistoryView()
         self.settings_view = SettingsView(initial_language=self._language)
+        self.monitor_view = RuntimeMonitorView()
 
         self.stack.addWidget(self.dashboard_view)
         self.stack.addWidget(self.progress_view)
         self.stack.addWidget(self.results_view)
         self.stack.addWidget(self.history_view)
         self.stack.addWidget(self.settings_view)
+        self.stack.addWidget(self.monitor_view)
 
         self.sidebar.currentRowChanged.connect(self.stack.setCurrentIndex)
         self.sidebar.setCurrentRow(0)
@@ -118,6 +129,9 @@ class MainWindow(QMainWindow):
             item = self.sidebar.item(idx)
             if item is not None:
                 item.setText(s[key])
+        monitor_item = self.sidebar.item(5)
+        if monitor_item is not None:
+            monitor_item.setText("Runtime Monitor")
 
         self.dashboard_view.apply_strings(s)
         self.dashboard_view.set_environment(self._environment, s["env_unavailable"])
@@ -150,6 +164,7 @@ class MainWindow(QMainWindow):
             orchestrator=self._orchestrator,
             mode=mode,
             consent_flags=consent,
+            runtime_monitor=self._runtime_monitor,
         )
         self._worker.moveToThread(self._thread)
         self._thread.started.connect(self._worker.run)
@@ -185,17 +200,30 @@ class MainWindow(QMainWindow):
             s["status_cancelled"] if session.cancelled else s["status_done"]
         )
         self.results_view.render_session(session)
+        self._runtime_monitor.record_db_save_start(session.session_id)
         try:
             self._repository.save_session(session)
-            logger.info("Saved session %s to SQLite", session.session_id)
+            verified = self._repository.get_session(session.session_id) is not None
+            self._runtime_monitor.record_db_save_success(
+                session.session_id,
+                reload_verified=verified,
+            )
+            logger.info("Saved session %s to SQLite (verified=%s)", session.session_id, verified)
             self.refresh_history()
         except Exception as exc:
+            self._runtime_monitor.record_db_save_error(session.session_id, str(exc))
             logger.exception("Failed to persist session %s: %s", session.session_id, exc)
+        self.monitor_view.render_snapshot(self._runtime_monitor.snapshot())
         self.sidebar.setCurrentRow(2)
+
+    def _on_gui_heartbeat(self) -> None:
+        self._runtime_monitor.record_gui_heartbeat()
+        if self.stack.currentWidget() is self.monitor_view:
+            self.monitor_view.render_snapshot(self._runtime_monitor.snapshot())
 
     def _on_session_failed(self, error_msg: str) -> None:
         s = get_strings(self._language)
-        self.progress_view.mark_finished(f"{s['status_error']} ({error_msg})")
+        self.progress_view.mark_failed(f"{s['status_error']} ({error_msg})")
 
     def _cleanup_worker(self) -> None:
         self.dashboard_view.set_running(False)
@@ -241,5 +269,7 @@ class MainWindow(QMainWindow):
                 self.cancel_diagnosis()
                 self._thread.quit()
             return
+        self._heartbeat_timer.stop()
+        self._gui_watchdog.stop()
         event.accept()
         super().closeEvent(event)
