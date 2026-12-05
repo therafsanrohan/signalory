@@ -9,134 +9,62 @@ A. PROJECT OVERVIEW
   helping ordinary broadband users (especially in Bangladesh) understand
   internet connectivity issues using native OS diagnostic tools, and generate
   evidence-based, privacy-redacted ISP support reports in English and Bangla.
-- Current Development Phase: Phase 03 (Diagnostic Engine) - Step 6 Complete
-- Current Overall Status: Phase 02 Foundation and Phases 03.1–03.6
-  (`SafeProcessRunner`, Network Discovery, Gateway & Internet Connectivity,
-  DNS Diagnostics, Traceroute, and Public IP / ISP / ASN / CGNAT Assessment)
-  are complete and verified.
+- Current Development Phase: Phase 04.2 (SQLite Local History & Persistence)
+  Complete -> Ready for Phase 04.3 (PySide6 Desktop GUI)
+- Current Overall Status: Phases 01–04.2 are complete and verified (129 tests).
 - Last Updated: 2026-12-06
 
 B. PROGRESS SUMMARY
 --------------------------------------------------------------------------------
 - Completed:
-  - Phase 01: Full repository & documentation assessment.
-  - Phase 02: Python project setup, domain models, protocols, config, logging,
-    capability detection, and CLI/GUI entry point.
-  - Phase 03.1: `SafeProcessRunner` and `ThreadSafeCancellationToken`.
-  - Phase 03.2: macOS and Windows interface & default gateway discovery.
-  - Phase 03.3: `GatewayReachabilityTest`, `InternetConnectivityTest`, metrics,
-    ping parser, and TCP/443 cross-check.
-  - Phase 03.4: DNS resolution & resolver comparison (`diagnostics/dns/`).
-  - Phase 03.5: Traceroute execution, parsing & analysis (`diagnostics/routes/`).
-  - Phase 03.6: Consent-gated public IP discovery (`ipify` HTTPS), ISP/ASN
-    enrichment (`ipinfo.io` HTTPS), router WAN IP evidence model, and
-    evidence-based CGNAT assessment (`diagnostics/isp/`).
+  - Phase 01–04.1: Foundation, SafeProcessRunner, Network Discovery, Gateway &
+    Internet Connectivity, DNS, Traceroute, Public IP/ISP/CGNAT, Throughput,
+    Bufferbloat, DiagnosticOrchestrator, and FindingsEngine.
+  - Phase 04.2: Implemented `SessionRepositoryProtocol` (`application/history.py`),
+    and `SqliteSessionRepository` (`infrastructure/storage/`) with versioned
+    transactional migrations (`schema_migrations`), deterministic JSON
+    serialization (no pickle), foreign-key enforcement, WAL mode, per-operation
+    connections, atomic session saves, filtering/pagination, and explicit
+    single/full-history deletion.
 - Currently Developing:
-  - Phase 03: Diagnostic Engine (next: throughput and bufferbloat / loaded
-    latency diagnostics).
+  - Ready for Phase 04.3: PySide6 Desktop GUI (`src/isp_diagnostic/ui/`) with
+    non-blocking worker threads, dashboard, progress/cancellation, raw output
+    viewer, history view, settings, and English/Bangla localization.
 - Remaining Incomplete:
-  - Phase 03.7: Throughput & bufferbloat (idle vs loaded latency).
-  - Phase 04: Desktop GUI (PySide6 dashboard, worker threads, Bangla/English)
-  - Phase 05: Reports & ISP Support (summaries, complaint text, HTML/PDF, redaction)
+  - Phase 04.3: PySide6 Desktop GUI
+  - Phase 05: Reports & ISP Support (complaint text, HTML/PDF, redaction)
   - Phase 06: Testing & Stabilization
   - Phase 07: Packaging & Release Preparation
 - Blocked:
   - None.
 
-C. COMPLETED FEATURES
+C. MODIFIED FILES (PHASE 04.2)
 --------------------------------------------------------------------------------
-1. Core Domain Models & Architectural Boundaries (`tests/unit/test_domain_models.py`: 3 passed)
-2. Application Configuration & Privacy-Aware Logging (`tests/unit/test_config_and_logging.py`: 9 passed)
-3. Platform & Capability Detection + Safe Command Builders (`tests/unit/test_platform_detection.py`: 19 passed)
-4. SafeProcessRunner & Cooperative Cancellation (`tests/integration/test_process_runner.py`: 18 passed)
-5. Active Network Interface & Default Gateway Discovery (`tests/unit/test_network_discovery.py`: 9 passed)
-6. Gateway Reachability, Internet Latency, Probe-Response Loss & Jitter
-   (`tests/unit/test_connectivity_metrics.py`: 6 passed;
-   `tests/unit/test_gateway_and_connectivity.py`: 10 passed)
-7. DNS Diagnostics & Resolver Comparison (`tests/unit/test_dns_diagnostics.py`: 14 passed)
-8. Traceroute Execution, Parsing & Route Analysis (`tests/unit/test_traceroute.py`: 8 passed)
-9. Public IP Discovery, ISP/ASN Lookup & Evidence-Based CGNAT Assessment (Phase 03.6)
-   - What it does: Enforces `ConsentFlags.external_ip_lookup` at the service
-     boundary before any external HTTPS request; discovers public IPv4/IPv6 via
-     replaceable `PublicIpProvider`; enriches ISP/ASN/country via replaceable
-     `IspLookupProvider` (retaining public IP if enrichment fails); models
-     WAN IP evidence without guessing or credential probing; classifies CGNAT
-     as `CONFIRMED` (RFC 6598 != public), `LIKELY` (RFC 1918 != public),
-     `NOT_DETECTED` (global == public), or `INCONCLUSIVE`.
-   - Location: `src/isp_diagnostic/diagnostics/isp/`
-   - Tested: Yes (`tests/unit/test_isp_and_cgnat.py`: 12 passed, mocked via
-     `httpx.MockTransport`).
-
-D. REPOSITORY STRUCTURE
---------------------------------------------------------------------------------
-- `src/isp_diagnostic/diagnostics/isp/`: `IspAndCgnatTest` (`probe.py`),
-  `discover_public_ip` (`public_ip.py`), `lookup_isp_metadata`
-  (`provider_lookup.py`), `assess_cgnat` (`cgnat.py`), models (`models.py`).
-- `src/isp_diagnostic/diagnostics/routes/`: `TracerouteTest`, `parser.py`, `analysis.py`.
-- `src/isp_diagnostic/diagnostics/dns/`: `DnsComparisonTest`, `resolver.py`.
-- `src/isp_diagnostic/diagnostics/gateway/`: `GatewayReachabilityTest`.
-- `src/isp_diagnostic/diagnostics/connectivity/`: `InternetConnectivityTest`, `metrics.py`.
-- `tests/unit/` & `tests/integration/`: 108 automated tests.
-
-E. TECHNICAL IMPLEMENTATION NOTES
---------------------------------------------------------------------------------
-- Consent Enforcement: `discover_public_ip(consent_granted=...)` and
-  `lookup_isp_metadata(consent_granted=...)` return `TestStatus.SKIPPED`
-  immediately when `consent_granted` is False, without creating HTTP clients.
-- Security: Both providers validate `https://` URLs, enforce connect/total
-  timeouts, disable redirects, and cap response bytes (16 KB / 32 KB).
-- CGNAT: Keeps IPv4 and IPv6 separate; never treats public IP alone or
-  traceroute private hops as CGNAT proof.
-
-F. MODIFIED FILES
---------------------------------------------------------------------------------
-- Created `src/isp_diagnostic/diagnostics/isp/models.py`
-- Created `src/isp_diagnostic/diagnostics/isp/public_ip.py`
-- Created `src/isp_diagnostic/diagnostics/isp/provider_lookup.py`
-- Created `src/isp_diagnostic/diagnostics/isp/cgnat.py`
-- Created `src/isp_diagnostic/diagnostics/isp/probe.py`
-- Created `src/isp_diagnostic/diagnostics/isp/__init__.py`
-- Created `tests/unit/test_isp_and_cgnat.py` (12 tests)
-- Modified `docs/DIAGNOSTIC_METHODOLOGY.md` (Sections 6–7)
+- Created `src/isp_diagnostic/application/history.py`: `SessionRepositoryProtocol`,
+  `SessionSummary`.
+- Created `src/isp_diagnostic/infrastructure/storage/database.py`: Per-operation
+  `open_connection` with `PRAGMA foreign_keys = ON`, `busy_timeout = 5000`,
+  `journal_mode = WAL`, and `0o700` directory permissions on POSIX.
+- Created `src/isp_diagnostic/infrastructure/storage/migrations.py`: Versioned
+  transactional migrations (`CURRENT_SCHEMA_VERSION = 1`).
+- Created `src/isp_diagnostic/infrastructure/storage/serialization.py`:
+  Deterministic JSON serialization/deserialization (rejects unsupported types).
+- Created `src/isp_diagnostic/infrastructure/storage/repository.py` & `__init__.py`:
+  `SqliteSessionRepository`.
+- Created `tests/integration/test_sqlite_storage.py` (7 integration tests).
 - Updated `PROJECT_STATUS.txt`.
 
-G. TESTING STATUS
+D. TESTING STATUS
 --------------------------------------------------------------------------------
 - Development OS & Python: macOS 26.0.1 (arm64), Python 3.14.2.
-- `.venv/bin/pytest -v`: **108 passed, 0 failed** (90 unit + 18 integration).
+- `.venv/bin/pytest -v`: **129 passed, 0 failed** (104 unit + 25 integration).
 - `.venv/bin/ruff check src tests`: **All checks passed** (0 errors).
-- `.venv/bin/ruff format --check src tests`: **62 files already formatted**.
-- `.venv/bin/mypy src`: **Success: no issues found in 52 source files**.
-- External / Platform Limitations:
-  - External HTTPS providers (`ipify`, `ipinfo.io`) are verified with
-    `httpx.MockTransport`; live external HTTP requests were not run in tests.
-  - Windows host execution has not yet been live-verified.
+- `.venv/bin/ruff format --check src tests`: **81 files already formatted**.
+- `.venv/bin/mypy src`: **Success: no issues found in 68 source files**.
 
-H. KNOWN ISSUES AND RISKS
+E. NEXT DEVELOPMENT TASKS
 --------------------------------------------------------------------------------
-- Repository is not yet initialized as a git repository (`.git` absent).
-- Windows host execution has not yet been live-verified.
-
-I. NEXT DEVELOPMENT TASKS
---------------------------------------------------------------------------------
-1. Phase 03.7: Implement throughput testing and bufferbloat (idle vs
-   download-load vs upload-load latency) under
-   `src/isp_diagnostic/diagnostics/throughput/` and
-   `src/isp_diagnostic/diagnostics/bufferbloat/`.
-2. Phase 04: Implement `DiagnosticOrchestrator`, SQLite history store, and
-   PySide6 desktop GUI.
-
-J. INSTRUCTIONS FOR THE NEXT DEVELOPER
---------------------------------------------------------------------------------
-- Read `PROJECT_STATUS.txt` first, then `docs/DIAGNOSTIC_METHODOLOGY.md`
-  (Sections 9–10: Throughput and Bufferbloat).
-- Run `.venv/bin/pytest -v`, `.venv/bin/ruff check src tests`, and
-  `.venv/bin/mypy src` before and after changes.
-
-K. IMPORTANT COMMANDS
---------------------------------------------------------------------------------
-- Run tests: `.venv/bin/pytest -v`
-- Lint: `.venv/bin/ruff check src tests`
-- Format check: `.venv/bin/ruff format --check src tests`
-- Type check: `.venv/bin/mypy src`
-- Check capabilities CLI: `.venv/bin/isp-diagnostic --check-capabilities`
+1. Phase 04.3: Implement the PySide6 Desktop GUI (`src/isp_diagnostic/ui/`)
+   and English/Bangla localization (`src/isp_diagnostic/localization/`).
+2. Phase 05: Implement ISP complaint text generator, privacy preview/redaction,
+   and HTML/PDF report export (`infrastructure/reporting/`).

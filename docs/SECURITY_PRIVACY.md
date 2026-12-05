@@ -46,6 +46,9 @@ hostname unless the user explicitly chooses to include them.
     user-selected destination; numeric mode (`-n` / `-d`) is used by default
     to avoid reverse-DNS lookups, and exported reports allow redacting route
     hops that may reveal local/ISP topology.
+-   Disclose that throughput and bufferbloat tests require explicit user
+    consent, consume bounded data (default up to 25 MB down / 10 MB up), and
+    expose the user's public IP to the selected throughput provider.
 -   Avoid sending local IPs, hostnames, SSIDs, or MAC addresses to
     external services.
 -   Document all third-party endpoints.

@@ -112,27 +112,34 @@ Interpretation and limitations:
 
 ## 9. Download and upload throughput
 
-Use a documented speed-test provider or controlled test endpoint.
-Record: - provider and server identity - test timestamp -
-download/upload values and units - test duration - server selection
-method - error status - data usage estimate where available
+Throughput testing is **explicitly consent-gated** (`ConsentFlags.throughput_test`) and bounded by `ThroughputLimits` (default: 15 s max duration, 25 MB max download, 10 MB max upload, 10 s request timeout, 0 retries, single-stream HTTPS).
 
-Warn users that throughput tests consume bandwidth and can affect other
-household users. Avoid running tests in parallel with baseline latency
-measurements.
+- **Default provider:** Cloudflare Speed Test (`https://speed.cloudflare.com/__down` and `https://speed.cloudflare.com/__up`) behind an interchangeable `ThroughputProvider` interface.
+- **Formula:** `Mbps = (actual_transferred_bytes * 8) / elapsed_monotonic_seconds / 1_000_000`.
+- **Partial transfers:** Marked `partial=True` (`warning`/`cancelled`) and never reported as a completed speed test.
+
+Limitations:
+- Single-stream HTTPS transfer reflects the path to the provider's edge during the test window and does not guarantee a user's maximum ISP plan speed.
+- Throughput tests consume bandwidth and may temporarily affect other household users.
 
 ## 10. Bufferbloat / loaded latency
 
-Measure baseline idle latency first. Then measure latency during a
-controlled download load and separately during upload load.
+Bufferbloat is **explicitly consent-gated** (`ConsentFlags.throughput_test`) and runs in three sequential phases against one consistent latency target (default `1.1.1.1`), separated by a recovery interval (default 0.5 s):
 
-Report: - idle median and p95 - loaded median and p95 - latency increase
-(loaded minus idle) - direction and duration - throughput achieved
-during load - sample count and target
+1. **Phase A (Idle baseline):** Latency samples with no intentional load.
+2. **Phase B (Download load):** Latency samples collected concurrently with bounded download traffic.
+3. **Phase C (Upload load):** Latency samples collected concurrently with bounded upload traffic.
 
-Interpretation must consider that the test server, route, Wi-Fi, CPU,
-and endpoint can influence results. Do not use a grade unless the
-grading scale is documented and validated.
+Calculations:
+- `download_increase_ms = download_median_ms - idle_median_ms`
+- `upload_increase_ms = upload_median_ms - idle_median_ms`
+- Minimum 3 valid latency samples per phase are required; otherwise the result is `inconclusive`.
+
+Signalory's classification thresholds (Signalory's interpretation, not a universal industry standard):
+- `minimal`: max increase `< 15 ms`
+- `moderate`: `15 ms` to `< 50 ms`
+- `high`: `50 ms` to `< 150 ms`
+- `severe`: `>= 150 ms`
 
 ## 11. Finding confidence
 
