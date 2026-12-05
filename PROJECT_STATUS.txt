@@ -5,31 +5,21 @@ PROJECT STATUS: ISP Diagnostic (Signalory)
 A. PROJECT OVERVIEW
 --------------------------------------------------------------------------------
 - Project Name: ISP Diagnostic (workspace directory: Signalory)
-- Current Development Phase: Phase 05.2C (Privacy-to-Export Integration &
-  Acceptance Audit) Complete -> Ready for Phase 07 (Packaging & Release)
-- Current Overall Status: Phases 01–05.2C are complete and verified (143 tests).
+- Current Development Phase: Phase 07.1 (Frozen Application Acceptance Testing)
+- Current Overall Status: macOS arm64 bundle (`dist/Signalory.app`, 108M)
+  built, checksummed, and verified via CLI (`--check-capabilities`).
 - Last Updated: 2026-12-06
 
-B. COMPLETED IN PHASE 05.2C
+B. PHASE 07.1 ACCEPTANCE RESULTS
 --------------------------------------------------------------------------------
-- Enforced `redacted_hash` validation in `export_report()` so stale or tampered
-  `RedactedReportData` is rejected with `PermissionError`.
-- Wired `Review & Approve Privacy` -> `Export HTML` / `Export PDF` in
-  `ResultsView` (`ui/views/results.py`), with automatic approval invalidation
-  when session or complaint text changes.
-- Added stale-approval and Bangla Unicode PDF generation tests in
-  `tests/integration/test_reporting.py`.
-
-C. TESTING STATUS
---------------------------------------------------------------------------------
-- `.venv/bin/pytest -v`: **143 passed, 0 failed**
-- `.venv/bin/ruff check src tests`: **All checks passed**
-- `.venv/bin/ruff format --check src tests`: **111 files already formatted**
-- `.venv/bin/mypy src`: **Success: no issues found in 94 source files**
-- Bangla PDF visual inspection was not performed in this headless session
-  (verified `%PDF-` binary output via `QPdfWriter` + `QTextDocument`).
-
-D. NEXT DEVELOPMENT TASKS
---------------------------------------------------------------------------------
-1. Phase 07: Configure PyInstaller packaging, platform build scripts, and
-   release documentation.
+- Artifact Path: `dist/Signalory.app` (108M total; `Contents/MacOS/Signalory` 6.0M)
+- SHA-256 (`Signalory.app/Contents/MacOS/Signalory`):
+  `c79e37f2045e23609183da2d3a5caf0b9da15a435af4cfacef43e564c5b8ecc8`
+- Passed Checks:
+  - `shasum -a 256 -c SHA256SUMS.txt`: OK
+  - `dist/build-manifest.json`: Verified (`0.1.0`, `darwin`, `arm64`, Python `3.14.2`)
+  - `./dist/Signalory.app/Contents/MacOS/Signalory --check-capabilities`: Exited 0
+- Not Verified (requires interactive desktop / Windows host):
+  - Interactive macOS GUI launch, Bangla PDF visual inspection in Preview,
+    live external throughput/ipify/ipinfo.io calls, and Windows `.exe` build.
+- Windows Status: NOT VERIFIED (CI workflow configured, no Windows runner executed).
