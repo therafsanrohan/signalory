@@ -12,6 +12,7 @@ venv/
 dist/
 build/
 *.spec
+!signalory.spec
 *.sqlite3
 *.db
 logs/
