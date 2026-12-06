@@ -5,12 +5,22 @@ PROJECT STATUS: ISP Diagnostic (Signalory)
 A. PROJECT OVERVIEW
 --------------------------------------------------------------------------------
 - Project Name: ISP Diagnostic (workspace directory: Signalory)
-- Current Development Phase: Phase 08.2 End-to-End Diagnostic Runtime Acceptance
-- Current Overall Status: 152 automated tests passing, Ruff/mypy clean. Interactive macOS desktop GUI acceptance NOT VERIFIED in headless environment.
+- Current Development Phase: Phase 09.1 Automatic ISP & Network Provider Identification
+- Current Overall Status: 159 automated tests passing, Ruff/mypy clean.
 - Last Updated: 2026-12-06
 
 B. ROOT CAUSES & FIXES
 --------------------------------------------------------------------------------
+0. Critical Runtime Fix 08.3.2 (`ui/workers/diagnostic_worker.py`):
+   - Root Cause: PySide6 `Signal(object, object)` marshals `DiagnosticMode`
+     (`StrEnum`, a `str` subclass) as a plain `str`. `DiagnosticWorker.run()`
+     accessed `self._mode.value` outside the `try:` block, raising
+     `AttributeError: 'str' object has no attribute 'value'` and leaving the UI
+     stuck on "Processing..." without emitting `session_failed` or `thread.quit()`.
+   - Fix: Normalized `self._mode = DiagnosticMode(mode)` in
+     `DiagnosticWorker.__init__()` and moved `logger.info` / `worker_started`
+     inside the `try:` block.
+   - Regression Test: `test_diagnostic_worker_accepts_str_mode_and_emits_failure_on_exception`.
 1. Dashboard Network Environment Display (`ui/views/dashboard.py`):
    - Root Cause: `DashboardView.set_environment()` sliced `active[:4]` in raw
      `ifconfig` order (`lo0`, `anpi0`, `anpi1`, `en3`), hiding `en0` (Wi-Fi)

@@ -386,3 +386,40 @@ def test_progress_view_elapsed_timer_starts_stops_and_resets(
     win.progress_view.mark_failed("Error")
     assert not win.progress_view._elapsed_timer.isActive()
     win.close()
+
+
+def test_diagnostic_worker_accepts_str_mode_and_emits_failure_on_exception(
+    qapp: QApplication,
+) -> None:
+    del qapp
+    from isp_diagnostic.ui.workers.diagnostic_worker import DiagnosticWorker
+
+    worker = DiagnosticWorker(
+        orchestrator=_FakeOrchestrator(),  # type: ignore[arg-type]
+        mode="quick",  # type: ignore[arg-type]
+        consent_flags=ConsentFlags(),
+    )
+    finished: list[DiagnosticSessionResult] = []
+    failed: list[str] = []
+    worker.session_finished.connect(finished.append)
+    worker.session_failed.connect(failed.append)
+    worker.run()
+    assert len(finished) == 1
+    assert failed == []
+
+    class _ExplodingOrchestrator:
+        def run_session(self, **_kwargs: object) -> DiagnosticSessionResult:
+            raise RuntimeError("boom")
+
+    bad_worker = DiagnosticWorker(
+        orchestrator=_ExplodingOrchestrator(),  # type: ignore[arg-type]
+        mode=DiagnosticMode.QUICK,
+        consent_flags=ConsentFlags(),
+    )
+    bad_finished: list[DiagnosticSessionResult] = []
+    bad_failed: list[str] = []
+    bad_worker.session_finished.connect(bad_finished.append)
+    bad_worker.session_failed.connect(bad_failed.append)
+    bad_worker.run()
+    assert bad_finished == []
+    assert bad_failed == ["boom"]

@@ -1,6 +1,7 @@
 """Unit tests for application configuration and privacy-aware logging."""
 
 import logging
+from pathlib import Path
 
 import pytest
 
@@ -57,3 +58,26 @@ def test_redacting_filter_masks_log_record() -> None:
     )
     assert RedactingFilter().filter(record) is True
     assert record.args == ("198.51.x.x",)
+
+
+def test_configure_logging_falls_back_when_log_dir_is_regular_file(tmp_path: Path) -> None:
+    import logging
+
+    from isp_diagnostic.app.logging import configure_logging
+
+    blocking_file = tmp_path / "logs"
+    blocking_file.write_text("existing-file", encoding="utf-8")
+
+    logger = logging.getLogger("isp_diagnostic")
+    old_handlers = list(logger.handlers)
+    logger.handlers.clear()
+    try:
+        configured = configure_logging(log_dir=blocking_file)
+        configured.info("hello fallback")
+        assert blocking_file.is_file()
+        assert blocking_file.read_text(encoding="utf-8") == "existing-file"
+        assert (tmp_path / "logs_dir" / "isp_diagnostic.log").is_file()
+    finally:
+        for h in list(logger.handlers):
+            h.close()
+        logger.handlers = old_handlers

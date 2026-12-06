@@ -35,7 +35,7 @@ class DiagnosticWorker(QObject):
     ) -> None:
         super().__init__()
         self._orchestrator = orchestrator
-        self._mode = mode
+        self._mode = DiagnosticMode(mode)
         self._consent_flags = consent_flags
         self._wan_evidence = wan_evidence
         self._runtime_monitor = runtime_monitor
@@ -49,13 +49,13 @@ class DiagnosticWorker(QObject):
     def run(self) -> None:
         """Run the diagnostic session and emit completion or error signals."""
         logger = logging.getLogger("isp_diagnostic")
-        logger.info("DiagnosticWorker starting session (mode=%s)", self._mode.value)
-        if self._runtime_monitor is not None:
-            self._runtime_monitor.worker_started(
-                threading.get_ident(),
-                self._mode.value,
-            )
         try:
+            logger.info("DiagnosticWorker starting session (mode=%s)", self._mode.value)
+            if self._runtime_monitor is not None:
+                self._runtime_monitor.worker_started(
+                    threading.get_ident(),
+                    self._mode.value,
+                )
             result: DiagnosticSessionResult = self._orchestrator.run_session(
                 mode=self._mode,
                 consent_flags=self._consent_flags,

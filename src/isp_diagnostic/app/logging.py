@@ -79,10 +79,19 @@ def configure_logging(
     logger.addHandler(stream_handler)
 
     if log_dir is not None:
+        target_dir = log_dir
         try:
-            log_dir.mkdir(parents=True, exist_ok=True)
+            if target_dir.exists() and not target_dir.is_dir():
+                fallback_dir = target_dir.parent / f"{target_dir.name}_dir"
+                logger.warning(
+                    "Log path %s exists as a regular file; using %s instead.",
+                    target_dir,
+                    fallback_dir,
+                )
+                target_dir = fallback_dir
+            target_dir.mkdir(parents=True, exist_ok=True)
             file_handler = RotatingFileHandler(
-                log_dir / "isp_diagnostic.log",
+                target_dir / "isp_diagnostic.log",
                 maxBytes=1_048_576,
                 backupCount=3,
                 encoding="utf-8",
